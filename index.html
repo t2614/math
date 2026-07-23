@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>정수 마을을 구하라!</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#111827; --card:#1f2937; --line:#334155;
+  --text:#f8fafc; --muted:#cbd5e1; --accent:#38bdf8; --good:#22c55e;
+  --bad:#ef4444; --warn:#f59e0b; --violet:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:linear-gradient(160deg,#0f172a,#111827 50%,#172554);color:var(--text);min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.app{max-width:980px;margin:0 auto;padding:16px}
+.topbar{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-bottom:12px}
+.title{font-size:clamp(1.4rem,4vw,2.2rem);font-weight:900;letter-spacing:-.04em}
+.subtitle{color:var(--muted);font-size:.95rem;margin-top:4px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:700}
+.progress-wrap{height:12px;background:#0b1220;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:12px 0 16px}
+.progress{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--violet));transition:width .35s ease}
+.panel{background:rgba(17,24,39,.94);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,26px);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.hero{text-align:center;padding:12px 0 4px}
+.hero .emoji{font-size:4rem}
+.hero h1{margin:.4rem 0;font-size:clamp(1.8rem,5vw,3rem)}
+.hero p{color:var(--muted);max-width:680px;margin:0 auto 20px;line-height:1.7}
+.grid{display:grid;gap:12px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h3{margin:0 0 8px}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-weight:900;color:white;background:#334155;min-height:52px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.btn:hover{filter:brightness(1.08)}
+.btn.primary{background:linear-gradient(135deg,#0284c7,#7c3aed)}
+.btn.good{background:#15803d}.btn.bad{background:#b91c1c}.btn.warn{background:#b45309}
+.btn.block{width:100%}
+.btn.option{background:#263244;text-align:left;font-size:1.05rem}
+.btn.option.correct{background:#166534}.btn.option.wrong{background:#991b1b}
+.hidden{display:none!important}
+.stage-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.stage-title h2{margin:0;font-size:clamp(1.35rem,4vw,2rem)}
+.badge{padding:7px 11px;border-radius:999px;background:rgba(56,189,248,.15);color:#bae6fd;border:1px solid rgba(56,189,248,.35);font-weight:800}
+.mission{font-size:clamp(1.2rem,4vw,1.8rem);font-weight:900;text-align:center;margin:18px 0}
+.feedback{min-height:52px;padding:12px;border-radius:14px;margin-top:12px;text-align:center;font-weight:800}
+.feedback.good{background:rgba(34,197,94,.15);color:#bbf7d0;border:1px solid rgba(34,197,94,.35)}
+.feedback.bad{background:rgba(239,68,68,.15);color:#fecaca;border:1px solid rgba(239,68,68,.35)}
+.numberline{position:relative;height:170px;margin:20px 0;background:#0b1220;border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.axis{position:absolute;left:5%;right:5%;top:82px;height:4px;background:#94a3b8}
+.tick{position:absolute;top:66px;width:2px;height:32px;background:#64748b}
+.tick span{position:absolute;top:34px;left:50%;transform:translateX(-50%);font-size:.8rem;color:var(--muted)}
+.marker{position:absolute;top:45px;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#082f49;font-weight:1000;border:4px solid white;transition:left .35s ease}
+.thermo{display:grid;grid-template-columns:80px 1fr;gap:18px;align-items:center;max-width:560px;margin:0 auto}
+.thermo-tube{height:250px;width:46px;margin:auto;border:4px solid #cbd5e1;border-radius:24px;position:relative;background:#0b1220;overflow:hidden}
+.thermo-zero{position:absolute;left:0;right:0;top:50%;height:3px;background:#f8fafc;z-index:3;box-shadow:0 0 0 1px rgba(15,23,42,.45)}
+.thermo-fill{position:absolute;left:0;right:0;height:0;transition:height .35s,top .35s,bottom .35s}
+.thermo-fill.positive{bottom:50%;background:linear-gradient(#fb7185,#dc2626)}
+.thermo-fill.negative{top:50%;background:linear-gradient(#2563eb,#60a5fa)}
+.temp-value{font-size:3rem;font-weight:1000;text-align:center}
+.slider{width:100%}
+.repeat-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.step-dot{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#334155;border:2px solid #64748b;font-weight:900}
+.step-dot.active{background:var(--violet);border-color:white}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;margin:16px auto}
+.keypad button{font-size:1.2rem}
+.answer-box{font-size:2rem;text-align:center;padding:14px;border-radius:14px;border:1px solid var(--line);background:#0b1220;min-height:68px;display:grid;place-items:center}
+.timer{height:10px;border-radius:999px;background:#0b1220;overflow:hidden;border:1px solid var(--line)}
+.timer>div{height:100%;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad));width:100%;transition:width .1s linear}
+.result-big{text-align:center;font-size:4rem;font-weight:1000;margin:10px 0}
+.table{width:100%;border-collapse:collapse;margin-top:12px}.table th,.table td{padding:10px;border-bottom:1px solid var(--line);text-align:left}.table th{color:#bae6fd}
+.small{font-size:.9rem;color:var(--muted)}
+@media(max-width:700px){.grid.four,.grid.two{grid-template-columns:1fr}.topbar{grid-template-columns:1fr}.stats{justify-content:flex-start}.panel{border-radius:16px}.thermo{grid-template-columns:60px 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div><div class="title">🏰 정수 마을을 구하라!</div><div class="subtitle">정수와 유리수의 사칙계산 원리를 발견하는 태블릿 게임</div></div>
+    <div class="stats"><div class="chip">⭐ 점수 <span id="score">0</span></div><div class="chip">🔥 콤보 <span id="combo">0</span></div><div class="chip">🏅 배지 <span id="badges">0</span></div></div>
+  </div>
+  <div class="progress-wrap"><div id="progress" class="progress"></div></div>
+  <main id="screen" class="panel" aria-live="polite"></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const screen = $('#screen');
+const state = {score:0,combo:0,badges:0,stage:0,question:0,history:[],timer:null,timeLeft:0,runQuestions:{},lastRunQuestions:{},passes:0,lastMixKey:''};
+const stages = [
+ {name:'엘리베이터 탈출',icon:'🛗',op:'add',badge:'덧셈 탐험가'},
+ {name:'시간을 되돌려라',icon:'🌡️',op:'sub',badge:'뺄셈 해결사'},
+ {name:'몬스터 공격',icon:'👾',op:'mul',badge:'부호 마스터'},
+ {name:'암호 해독',icon:'🔐',op:'div',badge:'나눗셈 해커'},
+ {name:'100초 서바이벌',icon:'⚡',op:'mix',badge:'정수 마을 영웅'}
+];
+function updateHUD(){ $('#score').textContent=state.score; $('#combo').textContent=state.combo; $('#badges').textContent=state.badges; $('#progress').style.width=(state.stage/stages.length*100)+'%'; }
+function award(ok,base=100){ if(ok){state.combo++; const bonus=Math.min(state.combo*10,100); state.score+=base+bonus; } else state.combo=0; updateHUD(); }
+function shuffled(a){return [...a].sort(()=>Math.random()-.5)}
+function pickQuestions(pool,count){return shuffled(pool).slice(0,Math.min(count,pool.length))}
+function start(){
+ screen.innerHTML=`<section class="hero"><div class="emoji">🏰</div><h1>정수 마을의 계산 규칙이 사라졌어요!</h1><p>다섯 개의 미션을 해결하며 덧셈, 뺄셈, 곱셈, 나눗셈의 원리를 직접 발견하세요. 정답을 연속으로 맞히면 콤보 점수가 올라갑니다.</p><div class="grid two"><button class="btn primary block" id="startBtn">게임 시작</button><button class="btn block" id="howBtn">게임 방법</button></div><div id="how" class="card hidden" style="margin-top:12px;text-align:left"><b>진행 방법</b><p class="small">각 단계에서 움직임·온도·반복·역연산을 이용해 계산 원리를 익힙니다. 모든 단계가 끝나면 성취도와 오답 유형을 확인할 수 있습니다.</p></div></section>`;
+ $('#startBtn').addEventListener('click',()=>{state.stage=0;showStageIntro()}); $('#howBtn').addEventListener('click',()=>$('#how').classList.toggle('hidden'));
+}
+function showStageIntro(){
+ updateHUD(); const s=stages[state.stage];
+ screen.innerHTML=`<div class="hero"><div class="emoji">${s.icon}</div><h1>${state.stage+1}단계. ${s.name}</h1><p>${stageDesc(s.op)}</p><button class="btn primary" id="go">미션 시작</button></div>`;
+ $('#go').addEventListener('click',()=>{state.question=0; prepareStageQuestions(s.op); if(s.op==='add') addGame(); else if(s.op==='sub') subGame(); else if(s.op==='mul') mulGame(); else if(s.op==='div') divGame(); else survivalIntro();});
+}
+function stageDesc(op){return ({add:'수직선 위에서 양수는 오른쪽, 음수는 왼쪽으로 이동하며 덧셈의 뜻을 찾습니다.',sub:'빼기는 더하기와 반대 방향의 이동입니다. 특히 음수를 빼면 왼쪽으로 가는 움직임을 되돌려 오른쪽으로 이동합니다.',mul:'같은 수를 반복해 더하고 방향을 뒤집으며 곱셈의 부호 규칙을 발견합니다.',div:'곱셈의 역연산을 이용해 나눗셈의 몫과 부호를 찾습니다.',mix:'지금까지 익힌 규칙을 제한 시간 안에 모두 활용합니다.'})[op]}
+
+const questionPools={
+ add:[{a:0,b:4},{a:3,b:-7},{a:-5,b:8},{a:6,b:-9},{a:-8,b:5},{a:7,b:-3},{a:-4,b:-5},{a:2,b:6},{a:-1,b:9},{a:9,b:-8},{a:-7,b:4},{a:5,b:-6}],
+ sub:[{a:3,b:5},{a:3,b:-4},{a:-2,b:-6},{a:-5,b:3},{a:7,b:-2},{a:-4,b:-7},{a:6,b:9},{a:-8,b:-3},{a:0,b:-6},{a:9,b:4},{a:-1,b:5},{a:4,b:-6}],
+ mul:[{a:3,b:2},{a:-3,b:2},{a:3,b:-2},{a:-3,b:-2},{a:4,b:3},{a:-4,b:3},{a:5,b:-2},{a:-2,b:-5},{a:6,b:2},{a:-6,b:-2},{a:2,b:-4},{a:-5,b:3}],
+ div:[{a:12,b:-3},{a:-20,b:-5},{a:-18,b:6},{a:24,b:-4},{a:28,b:7},{a:-32,b:8},{a:35,b:-5},{a:-42,b:-6},{a:18,b:3},{a:-27,b:9},{a:40,b:-8},{a:-36,b:4}]
+};
+function isQuestionInVisualRange(op,q){
+ if(op!=='sub')return true;
+ const answer=q.a-q.b;
+ return q.a>=-10&&q.a<=10&&answer>=-10&&answer<=10;
+}
+function prepareStageQuestions(op){
+ if(!questionPools[op])return;
+ const validPool=questionPools[op].filter(q=>isQuestionInVisualRange(op,q));
+ let picked,signature,tries=0;
+ const previous=state.lastRunQuestions[op]||'';
+ do{
+  picked=pickQuestions(validPool,6);
+  signature=picked.map(q=>`${q.a},${q.b}`).join('|');
+  tries++;
+ }while(signature===previous&&tries<20);
+ state.runQuestions[op]=picked;
+ state.lastRunQuestions[op]=signature;
+}
+
+function stageHeader(title,tag){return `<div class="stage-title"><h2>${title}</h2><span class="badge">${tag}</span></div>`}
+
+function questionKey(q){return `${q.a},${q.b}`}
+function passQuestion(op,renderer){
+ const qs=state.runQuestions[op];
+ if(!qs||!qs[state.question])return;
+ const current=qs[state.question];
+ const currentKeys=new Set(qs.map(questionKey));
+ const validPool=questionPools[op].filter(q=>isQuestionInVisualRange(op,q));
+ let candidates=validPool.filter(q=>!currentKeys.has(questionKey(q))&&questionKey(q)!==questionKey(current));
+ if(!candidates.length)candidates=validPool.filter(q=>questionKey(q)!==questionKey(current));
+ if(candidates.length)qs[state.question]=candidates[Math.floor(Math.random()*candidates.length)];
+ else qs[state.question]=current;
+ state.passes++;
+ renderer();
+}
+function passButton(op,renderer){
+ const btn=$('#pass');
+ if(btn)btn.addEventListener('click',()=>passQuestion(op,renderer));
+}
+
+function completeStage(){state.badges++;state.stage++;updateHUD(); if(state.stage>=stages.length) return finalReport(); screen.innerHTML=`<div class="hero"><div class="emoji">🎁</div><h1>배지 획득!</h1><p><b>${stages[state.stage-1].badge}</b> 배지를 얻었습니다.</p><button class="btn primary" id="next">다음 단계</button></div>`;$('#next').onclick=showStageIntro}
+
+function addGame(){
+ const qs=state.runQuestions.add||pickQuestions(questionPools.add,6); const q=qs[state.question]; if(!q)return completeStage(); const ans=q.a+q.b;
+ screen.innerHTML=stageHeader('🛗 엘리베이터 탈출',`${state.question+1}/${qs.length}`)+`<div class="mission">현재 ${q.a}층에서 <span style="color:#7dd3fc">${q.b>0?'+':''}${q.b}</span>만큼 이동하면?</div><div class="numberline" id="nl"><div class="axis"></div><div class="marker" id="marker">${q.a}</div></div><div class="grid four" id="opts"></div><button class="btn warn block" id="pass" style="margin-top:12px">⏭️ PASS · 다른 문제</button><div id="fb" class="feedback"></div>`;
+ drawNumberLine(q.a); const options=shuffled([ans,ans+1,ans-1,-ans].filter((v,i,a)=>a.indexOf(v)===i)).slice(0,4); while(options.length<4)options.push(ans+options.length+2);
+ const opts=$('#opts'); options.forEach(v=>{const b=document.createElement('button');b.className='btn option';b.textContent=v;b.onclick=()=>{moveMarker(ans); const ok=v===ans;b.classList.add(ok?'correct':'wrong');$('#fb').className='feedback '+(ok?'good':'bad');$('#fb').textContent=ok?`정답! ${q.a}에서 ${q.b>0?'오른쪽':'왼쪽'}으로 ${Math.abs(q.b)}칸 이동합니다.`:`다시 생각해 보세요. 부호는 이동 방향을 뜻합니다.`;award(ok);if(ok)setTimeout(()=>{state.question++;addGame()},850)};opts.appendChild(b)});passButton('add',addGame)
+}
+function drawNumberLine(start){const nl=$('#nl');for(let n=-10;n<=10;n+=2){const t=document.createElement('div');t.className='tick';t.style.left=((n+10)/20*90+5)+'%';t.innerHTML=`<span>${n}</span>`;nl.appendChild(t)}moveMarker(start)}
+function moveMarker(v){const m=$('#marker'); if(m){m.style.left=((Math.max(-10,Math.min(10,v))+10)/20*90+5)+'%';m.textContent=v}}
+
+function subGame(){
+ const qs=state.runQuestions.sub||pickQuestions(questionPools.sub,6); const q=qs[state.question]; if(!q)return completeStage(); const ans=q.a-q.b;
+ screen.innerHTML=stageHeader('🌡️ 시간을 되돌려라',`${state.question+1}/${qs.length}`)+`<div class="mission">${q.a}℃에서 (${q.b})℃를 빼면?</div><div class="thermo"><div class="thermo-tube"><div class="thermo-zero" aria-hidden="true"></div><div id="fillPositive" class="thermo-fill positive"></div><div id="fillNegative" class="thermo-fill negative"></div></div><div><div id="temp" class="temp-value">${q.a}℃</div><input id="slider" class="slider" type="range" min="-10" max="10" step="1" value="${q.a}"><p class="small">슬라이더를 움직여 예상 온도를 고르세요.</p><button class="btn primary block" id="check">확인</button><button class="btn warn block" id="pass" style="margin-top:10px">⏭️ PASS · 다른 문제</button></div></div><div id="fb" class="feedback"></div>`;
+ const slider=$('#slider'); const render=()=>{const v=+slider.value;$('#temp').textContent=v+'℃';const pos=$('#fillPositive'),neg=$('#fillNegative');pos.style.height=(v>0?v/10*50:0)+'%';neg.style.height=(v<0?Math.abs(v)/10*50:0)+'%';};render();slider.oninput=render;$('#check').onclick=()=>{const v=+slider.value,ok=v===ans;award(ok);$('#fb').className='feedback '+(ok?'good':'bad');$('#fb').innerHTML=ok?`정답! ${q.b<0?`(${q.b})를 더할 때는 왼쪽으로 ${Math.abs(q.b)}칸 갑니다. 그것을 빼면 그 움직임을 거꾸로 하므로 오른쪽으로 ${Math.abs(q.b)}칸 이동합니다.`:`양수 ${q.b}를 빼면 수직선에서 왼쪽으로 ${Math.abs(q.b)}칸 이동합니다.`}`:`현재 선택은 ${v}℃입니다. 빼기는 ‘그 수를 더할 때의 이동’을 반대로 하는 것입니다. (${q.b})를 더하면 어느 방향으로 가는지 먼저 떠올린 뒤, 그 반대 방향으로 ${Math.abs(q.b)}칸 움직여 보세요.`;if(ok)setTimeout(()=>{state.question++;subGame()},950)};passButton('sub',subGame)
+}
+
+function mulGame(){
+ const qs=state.runQuestions.mul||pickQuestions(questionPools.mul,6); const q=qs[state.question]; if(!q)return completeStage(); const ans=q.a*q.b;
+ const dots=Array.from({length:Math.abs(q.b)},(_,i)=>`<div class="step-dot">${q.a>0?'+':''}${q.a}</div>`).join('');
+ screen.innerHTML=stageHeader('👾 몬스터 공격',`${state.question+1}/${qs.length}`)+`<div class="mission">(${q.a}) × (${q.b})</div><div class="repeat-row">${dots||'<div class="step-dot">0</div>'}</div><div class="card"><p><b>생각 힌트</b></p><p class="small">첫 번째 수는 한 번에 움직이는 크기와 방향, 두 번째 수의 절댓값은 반복 횟수입니다. 두 번째 수가 음수라면 전체 과정의 방향을 뒤집습니다.</p></div><div class="grid four" id="opts" style="margin-top:12px"></div><button class="btn warn block" id="pass" style="margin-top:12px">⏭️ PASS · 다른 문제</button><div id="fb" class="feedback"></div>`;
+ const options=shuffled([ans,-ans,ans+3,ans-3].filter((v,i,a)=>a.indexOf(v)===i));const opts=$('#opts');options.forEach(v=>{let b=document.createElement('button');b.className='btn option';b.textContent=v;b.onclick=()=>{const ok=v===ans;award(ok);b.classList.add(ok?'correct':'wrong');$('#fb').className='feedback '+(ok?'good':'bad');$('#fb').textContent=ok?`정답! 같은 부호이면 양수, 다른 부호이면 음수입니다.`:`반복 방향과 “음수 번”일 때의 방향 뒤집기를 확인하세요.`;if(ok)setTimeout(()=>{state.question++;mulGame()},900)};opts.appendChild(b)});passButton('mul',mulGame)
+}
+
+function divGame(){
+ const qs=state.runQuestions.div||pickQuestions(questionPools.div,6);const q=qs[state.question];if(!q)return completeStage();const ans=q.a/q.b;
+ screen.innerHTML=stageHeader('🔐 암호 해독',`${state.question+1}/${qs.length}`)+`<div class="mission">□ × (${q.b}) = ${q.a}</div><div id="answer" class="answer-box">?</div><div class="keypad" id="keys"></div><div class="grid two"><button class="btn" id="clear">지우기</button><button class="btn primary" id="check">문 열기</button></div><button class="btn warn block" id="pass" style="margin-top:12px">⏭️ PASS · 다른 문제</button><div id="fb" class="feedback"></div>`;
+ let input='';const nums=shuffled([ans,Math.abs(ans),-Math.abs(ans),ans+1,ans-1,2,3,4]).slice(0,6);nums.forEach(n=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>{input=String(n);$('#answer').textContent=input};$('#keys').appendChild(b)});$('#clear').onclick=()=>{input='';$('#answer').textContent='?'};$('#check').onclick=()=>{const ok=Number(input)===ans;award(ok);$('#fb').className='feedback '+(ok?'good':'bad');$('#fb').textContent=ok?`암호 해독 성공! 나눗셈은 곱셈의 빈칸을 찾는 역연산입니다.`:`(${input||'?'}) × (${q.b})가 정말 ${q.a}인지 확인해 보세요.`;if(ok)setTimeout(()=>{state.question++;divGame()},900)};passButton('div',divGame)
+}
+
+function survivalIntro(){screen.innerHTML=`<div class="hero"><div class="emoji">⚡</div><h1>60초 서바이벌</h1><p>사칙계산 문제를 가능한 많이 해결하세요. 정답은 +120점, 오답은 콤보가 초기화됩니다.</p><button class="btn primary" id="startSurvival">도전 시작</button></div>`;$('#startSurvival').onclick=startSurvival}
+function makeMix(){let q,key,tries=0;do{const ops=['+','-','×','÷'];const op=ops[Math.floor(Math.random()*ops.length)];let a=Math.floor(Math.random()*17)-8,b=Math.floor(Math.random()*15)-7;if(op==='÷'){b=[-4,-3,-2,2,3,4][Math.floor(Math.random()*6)];a=b*(Math.floor(Math.random()*9)-4)}if(op==='×'&&b===0)b=2;const ans=op==='+'?a+b:op==='-'?a-b:op==='×'?a*b:a/b;q={a,b,op,ans};key=`${a}|${op}|${b}`;tries++}while(key===state.lastMixKey&&tries<20);state.lastMixKey=key;return q}
+function startSurvival(){state.timeLeft=60;state.question=0;renderSurvival();state.timer=setInterval(()=>{state.timeLeft-=.1;const bar=$('#timebar');if(bar)bar.style.width=(state.timeLeft/60*100)+'%';const t=$('#timeText');if(t)t.textContent=Math.max(0,state.timeLeft).toFixed(1)+'초';if(state.timeLeft<=0){clearInterval(state.timer);completeStage()}},100)}
+function renderSurvival(){const q=makeMix();state.current=q;screen.innerHTML=stageHeader('⚡ 60초 서바이벌',`해결 ${state.question}문제`)+`<div class="timer"><div id="timebar"></div></div><p id="timeText" class="small" style="text-align:right">60.0초</p><div class="mission">${q.a} ${q.op} (${q.b}) = ?</div><div class="grid four" id="opts"></div><button class="btn warn block" id="pass" style="margin-top:12px">⏭️ PASS · 다른 문제</button><div id="fb" class="feedback"></div>`;const options=shuffled([q.ans,-q.ans,q.ans+1,q.ans-1].filter((v,i,a)=>a.indexOf(v)===i));options.forEach(v=>{const b=document.createElement('button');b.className='btn option';b.textContent=v;b.onclick=()=>{const ok=v===q.ans;award(ok,120);state.history.push({q:`${q.a} ${q.op} (${q.b})`,ans:q.ans,chosen:v,ok});$('#fb').className='feedback '+(ok?'good':'bad');$('#fb').textContent=ok?'정답! 다음 문제로 이동합니다.':`정답은 ${q.ans}입니다.`;state.question++;setTimeout(renderSurvival,350)};$('#opts').appendChild(b)});$('#pass').onclick=()=>{state.passes++;renderSurvival()}}
+function finalReport(){const correct=state.history.filter(x=>x.ok).length,total=state.history.length,rate=total?Math.round(correct/total*100):100;screen.innerHTML=`<div class="hero"><div class="emoji">🏆</div><h1>정수 마을을 구했습니다!</h1><div class="village-scene" role="img" aria-label="빛을 되찾은 정수 마을과 성, 집, 나무, 축하하는 주민들"><svg viewBox="0 0 900 360" width="100%" style="display:block;border-radius:20px;background:linear-gradient(#7dd3fc 0 55%,#bbf7d0 55% 100%)"><circle cx="765" cy="70" r="38" fill="#fde047"/><g fill="#fff" opacity=".85"><ellipse cx="145" cy="72" rx="55" ry="22"/><ellipse cx="195" cy="72" rx="38" ry="18"/><ellipse cx="510" cy="50" rx="48" ry="19"/><ellipse cx="550" cy="50" rx="30" ry="15"/></g><path d="M0 235 Q120 170 240 225 T480 215 T720 220 T900 200 V360 H0Z" fill="#86efac"/><path d="M0 270 Q150 220 300 270 T600 255 T900 260 V360 H0Z" fill="#4ade80"/><g stroke="#334155" stroke-width="4"><path d="M330 238V123h52V93h45v30h52V238Z" fill="#f8fafc"/><path d="M350 123l28-46 28 46M425 123l28-46 28 46" fill="#f87171"/><rect x="385" y="175" width="40" height="63" rx="10" fill="#a78bfa"/><rect x="350" y="145" width="23" height="30" fill="#7dd3fc"/><rect x="438" y="145" width="23" height="30" fill="#7dd3fc"/></g><g stroke="#334155" stroke-width="3"><path d="M85 270v-70l60-48 60 48v70Z" fill="#fde68a"/><path d="M75 203l70-58 70 58" fill="#fb7185"/><rect x="123" y="222" width="35" height="48" fill="#a78bfa"/><path d="M675 275v-76l58-46 58 46v76Z" fill="#fed7aa"/><path d="M665 203l68-56 68 56" fill="#f97316"/><rect x="718" y="226" width="32" height="49" fill="#60a5fa"/></g><g><rect x="245" y="228" width="12" height="54" fill="#92400e"/><circle cx="251" cy="214" r="32" fill="#22c55e"/><rect x="590" y="225" width="12" height="58" fill="#92400e"/><circle cx="596" cy="210" r="34" fill="#16a34a"/></g><g font-size="30"><text x="275" y="305">🎉</text><text x="315" y="315">🧑‍🌾</text><text x="455" y="312">👩‍🏫</text><text x="505" y="306">🎊</text><text x="620" y="315">🧒</text></g><path d="M365 270 Q405 245 445 270 T525 270" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/><text x="450" y="40" text-anchor="middle" font-size="30" font-weight="900" fill="#1e3a8a">계산 규칙이 돌아온 정수 마을</text></svg></div><div class="result-big">${rate>=90?'S':rate>=75?'A':rate>=60?'B':'C'}등급</div><p>최종 점수 <b>${state.score}</b>점 · 배지 <b>${state.badges}</b>개 · PASS <b>${state.passes}</b>회 · 서바이벌 정답률 <b>${rate}%</b></p></div><div class="grid four"><div class="card"><h3>덧셈</h3><p>수직선 이동</p></div><div class="card"><h3>뺄셈</h3><p>이동의 반대 방향</p></div><div class="card"><h3>곱셈</h3><p>반복과 부호</p></div><div class="card"><h3>나눗셈</h3><p>곱셈의 역연산</p></div></div><div class="grid two" style="margin-top:12px"><button class="btn primary" id="again">새 문제로 다시 도전</button><button class="btn" id="print">결과 인쇄</button></div>`;$('#again').onclick=()=>{Object.assign(state,{score:0,combo:0,badges:0,stage:0,question:0,history:[],runQuestions:{},passes:0,lastMixKey:''});updateHUD();start()};$('#print').onclick=()=>window.print()}
+updateHUD();start();
+</script>
+</body>
+</html>
